@@ -46,7 +46,7 @@ public final class CreatorServer {
             Path f = file(gameDir);
             byte[] old = Files.exists(f) ? Files.readAllBytes(f) : null;
             if (old != null && ServersDat.has(old, IP)) {
-                return "Logic Survival is already in your server list.";
+                return Tr.t("villagerreroller.server.already");
             }
             byte[] now = ServersDat.withServer(old, NAME, IP);
             Path tmp = f.resolveSibling("servers.dat.vrtmp");
@@ -55,9 +55,9 @@ public final class CreatorServer {
                 Files.write(f.resolveSibling("servers.dat_old"), old);   // the game's own backup name
             }
             Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING);
-            return "Added! Open Multiplayer to join Logic Survival.";
+            return Tr.t("villagerreroller.server.added");
         } catch (Exception e) {
-            return "Couldn't add it - add " + IP + " in Multiplayer > Add Server.";
+            return Tr.t("villagerreroller.server.failed", IP);
         }
     }
 }

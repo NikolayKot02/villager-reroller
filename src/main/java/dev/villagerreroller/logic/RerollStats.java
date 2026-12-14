@@ -61,11 +61,11 @@ public final class RerollStats {
     /** One look at the trades. book = null when the villager offered no enchanted book this time. */
     public synchronized void reroll(String book) {
         rerolls++;
-        add(book == null ? new Line("#" + rerolls + "  no book", DARK) : new Line("#" + rerolls + "  " + book, GRAY));
+        add(book == null ? new Line("#" + rerolls + "  " + Tr.t("villagerreroller.hud.no_book"), DARK) : new Line("#" + rerolls + "  " + book, GRAY));
     }
 
     public synchronized void found(String book) {
-        found.add(stations > 1 ? "Villager " + (station + 1) + ": " + book : book);
+        found.add(stations > 1 ? Tr.t("villagerreroller.hud.villager_found", station + 1, book) : book);
         add(new Line("#" + rerolls + "  " + book, GREEN));
     }
 
@@ -105,26 +105,26 @@ public final class RerollStats {
 
     public static String time(long ms) {
         long s = Math.max(0, ms / 1000);
-        return s >= 3600 ? (s / 3600) + "h " + (s / 60 % 60) + "m" : s >= 60 ? (s / 60) + "m " + (s % 60) + "s" : s + "s";
+        return s >= 3600 ? Tr.t("villagerreroller.time.hm", s / 3600, s / 60 % 60) : s >= 60 ? Tr.t("villagerreroller.time.ms", s / 60, s % 60) : Tr.t("villagerreroller.time.s", s);
     }
 
     public synchronized List<Line> lines(long now) {
         List<Line> out = new ArrayList<>();
         long elapsed = (running ? now : stopMs) - startMs;
-        out.add(new Line(running ? "Rerolling" : stopReason.isEmpty() ? "Done" : "Stopped", running ? GOLD : stopReason.isEmpty() ? GREEN : RED));
-        out.add(new Line(rerolls + (rerolls == 1 ? " reroll" : " rerolls") + "  ·  " + time(elapsed)
-                + (stations > 1 ? "  ·  villager " + Math.min(station + 1, stations) + "/" + stations : ""), WHITE));
+        out.add(new Line(Tr.t(running ? "villagerreroller.hud.rerolling" : stopReason.isEmpty() ? "villagerreroller.hud.done" : "villagerreroller.hud.stopped"), running ? GOLD : stopReason.isEmpty() ? GREEN : RED));
+        out.add(new Line(Tr.n("villagerreroller.count.rerolls", rerolls) + "  ·  " + time(elapsed)
+                + (stations > 1 ? "  ·  " + Tr.t("villagerreroller.hud.villager", Math.min(station + 1, stations), stations) : ""), WHITE));
         if (!stopReason.isEmpty()) {
             out.add(new Line(stopReason, RED));
         }
         if (!found.isEmpty()) {
-            out.add(new Line("Found:", GREEN));
+            out.add(new Line(Tr.t("villagerreroller.hud.found"), GREEN));
             for (String f : found) {
                 out.add(new Line("  " + f, GREEN));
             }
         }
         if (!recent.isEmpty()) {
-            out.add(new Line("Last books:", GOLD));
+            out.add(new Line(Tr.t("villagerreroller.hud.last_books"), GOLD));
             for (Line l : recent) {
                 out.add(new Line("  " + l.text, l.color));
             }

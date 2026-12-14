@@ -17,71 +17,71 @@ public final class EnchantInfo {
 
     public static final String FALLBACK_ICON = "minecraft:enchanted_book";
 
-    private record Info(String icon, String description) {
+    private record Info(String icon) {
     }
 
     private static final Map<String, Info> VANILLA = new HashMap<>();
     private static final Map<EnchantGroups.Group, String> GROUP_ICONS = new HashMap<>();
 
-    private static void put(String id, String icon, String description) {
-        VANILLA.put("minecraft:" + id, new Info("minecraft:" + icon, description));
+    private static void put(String id, String icon) {
+        VANILLA.put("minecraft:" + id, new Info("minecraft:" + icon));
     }
 
     static {
         // Universal
-        put("mending", "experience_bottle", "Repairs the item with the XP orbs you pick up.");
-        put("unbreaking", "anvil", "The item loses durability less often.");
+        put("mending", "experience_bottle");
+        put("unbreaking", "anvil");
         // Swords & axes
-        put("sharpness", "diamond_sword", "Extra damage against every mob.");
-        put("smite", "bone", "Extra damage against undead mobs like zombies and skeletons.");
-        put("bane_of_arthropods", "spider_eye", "Extra damage against spiders, bees and other arthropods, and slows them.");
-        put("knockback", "piston", "Knocks the target further back.");
-        put("fire_aspect", "fire_charge", "Sets the target on fire.");
-        put("looting", "gold_ingot", "Mobs drop more loot.");
-        put("sweeping_edge", "iron_sword", "Sweep attacks deal more damage (swords only).");
+        put("sharpness", "diamond_sword");
+        put("smite", "bone");
+        put("bane_of_arthropods", "spider_eye");
+        put("knockback", "piston");
+        put("fire_aspect", "fire_charge");
+        put("looting", "gold_ingot");
+        put("sweeping_edge", "iron_sword");
         // Tools
-        put("efficiency", "diamond_pickaxe", "Mines and chops faster.");
-        put("silk_touch", "grass_block", "Blocks drop themselves, like ores, glass and grass blocks.");
-        put("fortune", "diamond", "More drops from ores and crops.");
+        put("efficiency", "diamond_pickaxe");
+        put("silk_touch", "grass_block");
+        put("fortune", "diamond");
         // Armor
-        put("protection", "iron_chestplate", "Less damage from almost everything.");
-        put("fire_protection", "blaze_powder", "Less fire damage, and you burn for a shorter time.");
-        put("blast_protection", "tnt", "Less damage and knockback from explosions.");
-        put("projectile_protection", "shield", "Less damage from arrows, tridents and other projectiles.");
-        put("thorns", "cactus", "Hurts mobs and players that attack you.");
-        put("respiration", "turtle_helmet", "Breathe longer underwater.");
-        put("aqua_affinity", "prismarine_shard", "Mine at normal speed underwater.");
-        put("swift_sneak", "sculk_sensor", "Walk faster while sneaking.");
-        put("feather_falling", "feather", "Less fall damage.");
-        put("depth_strider", "nautilus_shell", "Move faster underwater.");
-        put("frost_walker", "blue_ice", "Turns water into ice under your feet as you walk.");
-        put("soul_speed", "soul_sand", "Run faster on soul sand and soul soil.");
+        put("protection", "iron_chestplate");
+        put("fire_protection", "blaze_powder");
+        put("blast_protection", "tnt");
+        put("projectile_protection", "shield");
+        put("thorns", "cactus");
+        put("respiration", "turtle_helmet");
+        put("aqua_affinity", "prismarine_shard");
+        put("swift_sneak", "sculk_sensor");
+        put("feather_falling", "feather");
+        put("depth_strider", "nautilus_shell");
+        put("frost_walker", "blue_ice");
+        put("soul_speed", "soul_sand");
         // Bow
-        put("power", "bow", "Arrows deal more damage.");
-        put("punch", "slime_ball", "Arrows knock the target back.");
-        put("flame", "flint_and_steel", "Arrows set the target on fire.");
-        put("infinity", "arrow", "Shoot without using up arrows (you need one in your inventory).");
+        put("power", "bow");
+        put("punch", "slime_ball");
+        put("flame", "flint_and_steel");
+        put("infinity", "arrow");
         // Crossbow
-        put("multishot", "firework_rocket", "Shoots three arrows at once.");
-        put("piercing", "spectral_arrow", "Arrows pass through several mobs.");
-        put("quick_charge", "sugar", "Loads the crossbow faster.");
+        put("multishot", "firework_rocket");
+        put("piercing", "spectral_arrow");
+        put("quick_charge", "sugar");
         // Trident
-        put("loyalty", "lead", "The trident flies back to you after you throw it.");
-        put("riptide", "water_bucket", "Throwing the trident in water or rain launches you with it.");
-        put("channeling", "lightning_rod", "Calls down lightning on the target during thunderstorms.");
-        put("impaling", "trident", "Extra damage against mobs in water or rain.");
+        put("loyalty", "lead");
+        put("riptide", "water_bucket");
+        put("channeling", "lightning_rod");
+        put("impaling", "trident");
         // Mace
-        put("density", "heavy_core", "Smash attacks hit harder the further you fall.");
-        put("breach", "iron_bars", "Mace hits ignore part of the target's armor.");
-        put("wind_burst", "wind_charge", "Smash attacks bounce you back up into the air.");
+        put("density", "heavy_core");
+        put("breach", "iron_bars");
+        put("wind_burst", "wind_charge");
         // Spear
-        put("lunge", "diamond_spear", "Spear jabs dash you forward.");
+        put("lunge", "diamond_spear");
         // Fishing rod
-        put("luck_of_the_sea", "rabbit_foot", "Better fishing loot, with more treasure.");
-        put("lure", "cod", "Fish bite sooner.");
+        put("luck_of_the_sea", "rabbit_foot");
+        put("lure", "cod");
         // Curses
-        put("binding_curse", "carved_pumpkin", "Can't be taken off once you wear it.");
-        put("vanishing_curse", "glass_bottle", "The item disappears when you die.");
+        put("binding_curse", "carved_pumpkin");
+        put("vanishing_curse", "glass_bottle");
 
         GROUP_ICONS.put(EnchantGroups.Group.UNIVERSAL, "minecraft:experience_bottle");
         GROUP_ICONS.put(EnchantGroups.Group.MELEE, "minecraft:diamond_sword");
@@ -110,15 +110,14 @@ public final class EnchantInfo {
         return GROUP_ICONS.getOrDefault(g, FALLBACK_ICON);
     }
 
-    /** One-line description, or a note naming the mod that adds it. */
+    /** One-line description (from the language file), or a note naming the mod that adds it. */
     public static String description(String enchantId) {
-        Info i = VANILLA.get(enchantId);
-        if (i != null) {
-            return i.description();
+        if (VANILLA.containsKey(enchantId)) {
+            return Tr.t("villagerreroller.enchant." + enchantId.substring("minecraft:".length()));
         }
         int colon = enchantId == null ? -1 : enchantId.indexOf(':');
-        String mod = colon > 0 ? enchantId.substring(0, colon) : "another mod";
-        return "Added by " + mod + ".";
+        String mod = colon > 0 ? enchantId.substring(0, colon) : Tr.t("villagerreroller.enchant.another_mod");
+        return Tr.t("villagerreroller.enchant.added_by", mod);
     }
 
     /** I, II, III ... X; plain numbers above that. */

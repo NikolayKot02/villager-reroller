@@ -11,26 +11,25 @@ public final class EnchantGroups {
     }
 
     public enum Group {
-        UNIVERSAL("Universal"),
-        MELEE("Swords & Axes"),
-        TOOLS("Tools"),
-        ARMOR("Armor (any piece)"),
-        HELMET("Helmet"),
-        LEGGINGS("Leggings"),
-        BOOTS("Boots"),
-        BOW("Bow"),
-        CROSSBOW("Crossbow"),
-        TRIDENT("Trident"),
-        MACE("Mace"),
-        SPEAR("Spear"),
-        FISHING("Fishing Rod"),
-        CURSES("Curses"),
-        OTHER("Other / Modded");
+        UNIVERSAL,
+        MELEE,
+        TOOLS,
+        ARMOR,
+        HELMET,
+        LEGGINGS,
+        BOOTS,
+        BOW,
+        CROSSBOW,
+        TRIDENT,
+        MACE,
+        SPEAR,
+        FISHING,
+        CURSES,
+        OTHER;
 
-        public final String title;
-
-        Group(String title) {
-            this.title = title;
+        /** Name shown in the menu, in the game's language. */
+        public String title() {
+            return Tr.t("villagerreroller.group." + name().toLowerCase(java.util.Locale.ROOT));
         }
     }
 

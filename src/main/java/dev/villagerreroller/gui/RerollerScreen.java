@@ -10,6 +10,7 @@ import dev.villagerreroller.logic.EnchantInfo;
 import dev.villagerreroller.logic.EnchantRule;
 import dev.villagerreroller.logic.PriceCalc;
 import dev.villagerreroller.logic.RerollerConfig;
+import dev.villagerreroller.logic.Tr;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -81,7 +82,7 @@ public final class RerollerScreen extends Screen {
     private static final EnumSet<EnchantGroups.Group> EXPANDED = EnumSet.noneOf(EnchantGroups.Group.class);
 
     private enum Filter {
-        ALL("All"), WANTED("Wanted"), AVOIDED("Avoided");
+        ALL("all"), WANTED("wanted"), AVOIDED("avoided");
         final String label;
 
         Filter(String label) {
@@ -158,9 +159,9 @@ public final class RerollerScreen extends Screen {
         catalog = EnchantCatalog.tradeable(Minecraft.getInstance());
         layout();
         int searchW = Math.max(60, iw - (62 + 58 + 58 + 48 + 4 * 6));
-        searchBox = new EditBox(this.font, ix, filterY, searchW, 18, Component.literal("Search"));
+        searchBox = new EditBox(this.font, ix, filterY, searchW, 18, Component.literal(Tr.t("villagerreroller.menu.search")));
         searchBox.setMaxLength(40);
-        searchBox.setHint(Component.literal("Search enchants...").withStyle(ChatFormatting.DARK_GRAY));
+        searchBox.setHint(Component.literal(Tr.t("villagerreroller.menu.search_hint")).withStyle(ChatFormatting.DARK_GRAY));
         searchBox.setValue(search);
         searchBox.setResponder(s -> {
             if (!s.equals(search)) {
@@ -229,31 +230,29 @@ public final class RerollerScreen extends Screen {
             g.fill(cx + 5 + i, cy + 5 + i, cx + 6 + i, cy + 6 + i, TEXT);
             g.fill(cx + 11 - i, cy + 5 + i, cx + 12 - i, cy + 6 + i, TEXT);
         }
-        zones.add(new Zone(cx, cy, cx + 18, cy + 18, b -> onClose(), List.of(Component.literal("Save and close (Esc)"))));
+        zones.add(new Zone(cx, cy, cx + 18, cy + 18, b -> onClose(), List.of(Component.literal(Tr.t("villagerreroller.menu.close")))));
 
         // start / stop
         Minecraft mc = Minecraft.getInstance();
         boolean running = VillagerRerollerClient.CONTROLLER.isRunning();
-        button(g, mx, my, cx - 70, cy, 64, 18, running ? "Stop" : "Start", running ? Style.DANGER : Style.PRIMARY, true,
+        button(g, mx, my, cx - 70, cy, 64, 18, Tr.t(running ? "villagerreroller.menu.stop" : "villagerreroller.menu.start"), running ? Style.DANGER : Style.PRIMARY, true,
                 b -> {
                     if (VillagerRerollerClient.CONTROLLER.isRunning()) {
-                        VillagerRerollerClient.CONTROLLER.stop(mc, "stopped from the menu.", false);
+                        VillagerRerollerClient.CONTROLLER.stop(mc, Tr.t("villagerreroller.stop.menu"), false);
                     } else {
                         saveAndClose();
                         VillagerRerollerClient.CONTROLLER.start(mc);
                     }
                 },
-                tip(running ? "Stop rerolling" : "Start rerolling", "Shortcut: the toggle key (B) or /vr start"));
+                tipT(running ? "villagerreroller.tip.stop" : "villagerreroller.tip.start"));
 
         var cal = VillagerRerollerClient.CALIBRATION;
-        button(g, mx, my, cx - 70 - 80, cy, 74, 18, "+ Villager", Style.NORMAL, cal.isDone() && !running, b -> {
+        button(g, mx, my, cx - 70 - 80, cy, 74, 18, Tr.t("villagerreroller.menu.add_villager"), Style.NORMAL, cal.isDone() && !running, b -> {
             saveAndClose();
             cal.beginAnother(mc);
         }, cal.isDone()
-                ? tip("Add another villager", "Calibrate one more librarian that is in reach from", "where you stand. Rerolling works through them in",
-                        "order; each keeps its book (lectern left in place)", "until you buy it. Now: " + cal.stationCount() + " villager"
-                        + (cal.stationCount() == 1 ? "" : "s") + ". Calibrate starts over.")
-                : tip("Add another villager", "Calibrate the first villager first."));
+                ? tipT("villagerreroller.tip.add_villager", Tr.n("villagerreroller.count.villagers", cal.stationCount()))
+                : tipT("villagerreroller.tip.add_villager_first"));
     }
 
     private void drawToolbar(GuiGraphicsExtractor g, int mx, int my, RerollerConfig cfg) {
@@ -263,44 +262,40 @@ public final class RerollerScreen extends Screen {
         int x = ix;
         int y = toolbarY;
 
-        button(g, mx, my, x, y, bw, 18, "Calibrate", Style.NORMAL, true, b -> {
+        button(g, mx, my, x, y, bw, 18, Tr.t("villagerreroller.menu.calibrate"), Style.NORMAL, true, b -> {
             saveAndClose();
             cal.begin(mc);
-        }, tip("Calibrate", "Do the routine once by hand (place the lectern,", "click the villager, break the lectern, click", "your bed) and the mod copies it."));
+        }, tipT("villagerreroller.tip.calibrate"));
         x += bw + 6;
 
-        toggle(g, mx, my, x, y, bw, cal.hasBed() ? "Bed set" : "Set bed", cal.hasBed(), cal.isDone(), b -> {
+        toggle(g, mx, my, x, y, bw, Tr.t(cal.hasBed() ? "villagerreroller.menu.bed_set" : "villagerreroller.menu.set_bed"), cal.hasBed(), cal.isDone(), b -> {
             saveAndClose();
             cal.askForBed(mc);
         }, cal.isDone()
-                ? tip(cal.hasBed() ? "Change bed" : "Set bed", "Right-click the bed to sleep in at night.", "Keep it a few blocks from where you stand.")
-                : tip("Set bed", "Calibrate first."));
+                ? tipT(cal.hasBed() ? "villagerreroller.tip.change_bed" : "villagerreroller.tip.set_bed")
+                : tipT("villagerreroller.tip.set_bed_first"));
         x += bw + 6;
 
-        toggle(g, mx, my, x, y, bw, "Night", cfg.handleNight, true, b -> cfg.handleNight = !cfg.handleNight,
-                tip("Night handling: " + (cfg.handleNight ? "ON" : "OFF"), "Villagers sleep instead of taking jobs at night.",
-                        "When on: sleep in your bed (or wait for morning),", "then walk back to your spot and carry on."));
+        toggle(g, mx, my, x, y, bw, Tr.t("villagerreroller.menu.night"), cfg.handleNight, true, b -> cfg.handleNight = !cfg.handleNight,
+                tipT("villagerreroller.tip.night", onOff(cfg.handleNight)));
         x += bw + 6;
 
-        toggle(g, mx, my, x, y, bw, "Sounds", cfg.sounds, true, b -> cfg.sounds = !cfg.sounds,
-                tip("Sounds: " + (cfg.sounds ? "ON" : "OFF"), "A chime when rerolling starts, a low note when it", "stops, and a fanfare when your book is found."));
+        toggle(g, mx, my, x, y, bw, Tr.t("villagerreroller.menu.sounds"), cfg.sounds, true, b -> cfg.sounds = !cfg.sounds,
+                tipT("villagerreroller.tip.sounds", onOff(cfg.sounds)));
         x += bw + 6;
 
-        toggle(g, mx, my, x, y, bw, "Server", serverInList, true, b -> {
+        toggle(g, mx, my, x, y, bw, Tr.t("villagerreroller.menu.server"), serverInList, true, b -> {
             String msg = CreatorServer.add(ConfigIO.gameDir());
             serverInList = CreatorServer.added(ConfigIO.gameDir());
             Msg.info(mc, msg);
         }, serverInList
-                ? tip("Logic Survival: in your servers", "The survival server run by the maker of this mod",
-                        "(" + CreatorServer.IP + "). It's in your Multiplayer list;", "delete it there if you don't want it.")
-                : tip("Add Logic Survival", "The survival server run by the maker of this mod",
-                        "(" + CreatorServer.IP + "). Click to add it to the end", "of your Multiplayer list. Delete it there any time."));
+                ? tipT("villagerreroller.tip.server_in", CreatorServer.IP)
+                : tipT("villagerreroller.tip.server_add", CreatorServer.IP));
         x += bw + 6;
 
-        toggle(g, mx, my, x, y, iw - (x - ix), "Accept any", cfg.acceptAnyNotAvoided, true,
+        toggle(g, mx, my, x, y, iw - (x - ix), Tr.t("villagerreroller.menu.accept_any"), cfg.acceptAnyNotAvoided, true,
                 b -> cfg.acceptAnyNotAvoided = !cfg.acceptAnyNotAvoided,
-                tip("Accept any: " + (cfg.acceptAnyNotAvoided ? "ON" : "OFF"), "Stop on any enchant you haven't marked Avoid,",
-                        "as long as it's within that enchant's own price limit."));
+                tipT("villagerreroller.tip.accept_any", onOff(cfg.acceptAnyNotAvoided)));
     }
 
     private void drawFilterRow(GuiGraphicsExtractor g, int mx, int my, RerollerConfig cfg, List<EnchantCatalog.Entry> shown) {
@@ -308,31 +303,31 @@ public final class RerollerScreen extends Screen {
         int y = filterY;
         List<String> shownIds = ids(shown);
 
-        button(g, mx, my, x, y, 62, 18, "Show: " + filter.label, Style.NORMAL, true, b -> {
+        button(g, mx, my, x, y, 62, 18, Tr.t("villagerreroller.menu.show", Tr.t("villagerreroller.filter." + filter.label)), Style.NORMAL, true, b -> {
             filter = b == 1 ? Filter.values()[(filter.ordinal() + 2) % 3] : filter.next();
             scroll = 0;
-        }, tip("Show", "All, only Wanted, or only Avoided enchants."));
+        }, tipT("villagerreroller.tip.show"));
         x += 68;
-        button(g, mx, my, x, y, 58, 18, "Want all", Style.WANT, !shownIds.isEmpty(),
+        button(g, mx, my, x, y, 58, 18, Tr.t("villagerreroller.menu.want_all"), Style.WANT, !shownIds.isEmpty(),
                 b -> EnchantGroups.setAll(cfg, shownIds, EnchantRule.Mode.WANT),
-                tip("Want all", "Sets every enchant in the list to Want.", "Works with the search and Show filter."));
+                tipT("villagerreroller.tip.want_all"));
         x += 64;
-        button(g, mx, my, x, y, 58, 18, "Avoid all", Style.AVOID, !shownIds.isEmpty(),
+        button(g, mx, my, x, y, 58, 18, Tr.t("villagerreroller.menu.avoid_all"), Style.AVOID, !shownIds.isEmpty(),
                 b -> EnchantGroups.setAll(cfg, shownIds, EnchantRule.Mode.AVOID),
-                tip("Avoid all", "Sets every enchant in the list to Avoid.", "Works with the search and Show filter."));
+                tipT("villagerreroller.tip.avoid_all"));
         x += 64;
-        button(g, mx, my, x, y, ix + iw - x, 18, "Clear", Style.NORMAL, !shownIds.isEmpty(),
+        button(g, mx, my, x, y, ix + iw - x, 18, Tr.t("villagerreroller.menu.clear"), Style.NORMAL, !shownIds.isEmpty(),
                 b -> EnchantGroups.setAll(cfg, shownIds, EnchantRule.Mode.IGNORE),
-                tip("Clear", "Sets every enchant in the list back to Ignore."));
+                tipT("villagerreroller.tip.clear"));
     }
 
     private void drawList(GuiGraphicsExtractor g, int mx, int my, RerollerConfig cfg, List<EnchantCatalog.Entry> shown) {
         if (catalog.isEmpty()) {
-            centered(g, "Join a world to load the enchantment list.", listTop + 12, ORANGE);
+            centered(g, Tr.t("villagerreroller.menu.join_world"), listTop + 12, ORANGE);
             return;
         }
         if (shown.isEmpty()) {
-            centered(g, "Nothing matches.", listTop + 12, MUTED);
+            centered(g, Tr.t("villagerreroller.menu.nothing"), listTop + 12, MUTED);
             return;
         }
 
@@ -384,7 +379,7 @@ public final class RerollerScreen extends Screen {
         g.fill(ix, y + 1, right, y + ROW_H - 1, hover ? GROUP_BG_HOVER : GROUP_BG);
         chevron(g, ix + 5, y + 7, open, hover ? TEXT : MUTED);
         g.item(icon(EnchantInfo.groupIcon(group)), ix + 16, y + 2);
-        g.text(this.font, group.title, ix + 37, y + 6, TEXT, true);
+        g.text(this.font, group.title(), ix + 37, y + 6, TEXT, true);
 
         int wanted = 0;
         int avoided = 0;
@@ -401,12 +396,12 @@ public final class RerollerScreen extends Screen {
         x -= this.font.width(total);
         g.text(this.font, total, x, y + 6, DIM, false);
         if (avoided > 0) {
-            String s = avoided + " avoided";
+            String s = Tr.t("villagerreroller.menu.n_avoided", avoided);
             x -= this.font.width(s) + 10;
             g.text(this.font, s, x, y + 6, RED, false);
         }
         if (wanted > 0) {
-            String s = wanted + " wanted";
+            String s = Tr.t("villagerreroller.menu.n_wanted", wanted);
             x -= this.font.width(s) + 10;
             g.text(this.font, s, x, y + 6, GREEN, false);
         }
@@ -416,7 +411,7 @@ public final class RerollerScreen extends Screen {
             } else {
                 EXPANDED.add(group);
             }
-        }, filtering ? null : List.of(Component.literal(open ? "Click to collapse" : "Click to expand").withStyle(ChatFormatting.GRAY))));
+        }, filtering ? null : List.of(Component.literal(Tr.t(open ? "villagerreroller.menu.collapse" : "villagerreroller.menu.expand")).withStyle(ChatFormatting.GRAY))));
     }
 
     private void drawEntry(GuiGraphicsExtractor g, int mx, int my, int y, int right, EnchantCatalog.Entry e, RerollerConfig cfg) {
@@ -451,21 +446,21 @@ public final class RerollerScreen extends Screen {
 
         // mode chip: left click forward, right click back
         Style ms = mode == EnchantRule.Mode.WANT ? Style.WANT : mode == EnchantRule.Mode.AVOID ? Style.AVOID : Style.NORMAL;
-        String ml = mode == EnchantRule.Mode.WANT ? "Want" : mode == EnchantRule.Mode.AVOID ? "Avoid" : "Ignore";
+        String ml = mode == EnchantRule.Mode.WANT ? Tr.t("villagerreroller.mode.want") : mode == EnchantRule.Mode.AVOID ? Tr.t("villagerreroller.mode.avoid") : Tr.t("villagerreroller.mode.ignore");
         button(g, mx, my, modeX, y + 2, 42, 16, ml, ms, true, b -> {
             EnchantRule rr = cfg.rule(e.id());
             rr.mode = b == 1 ? EnchantRule.Mode.values()[(rr.mode.ordinal() + 2) % 3] : rr.mode.next();
-        }, tip("Ignore / Want / Avoid", "Want: stop when it's offered.", "Avoid: never accept a villager offering it.", "Click to change (right-click goes back)."));
+        }, tipT("villagerreroller.tip.mode"));
 
         // level chip
         boolean levelActive = mode == EnchantRule.Mode.WANT && e.maxLevel() > 1;
-        String lvl = e.maxLevel() <= 1 ? "I" : rule.minLevel <= 0 ? "Max " + EnchantInfo.roman(e.maxLevel())
+        String lvl = e.maxLevel() <= 1 ? "I" : rule.minLevel <= 0 ? Tr.t("villagerreroller.menu.max_level", EnchantInfo.roman(e.maxLevel()))
                 : EnchantInfo.roman(level) + "+";
         button(g, mx, my, r - 146, y + 2, 46, 16, lvl, Style.NORMAL, levelActive, b -> {
             EnchantRule rr = cfg.rule(e.id());
             rr.minLevel = b == 1 ? prevMinLevel(rr.minLevel, e.maxLevel()) : nextMinLevel(rr.minLevel, e.maxLevel());
-        }, e.maxLevel() <= 1 ? tip("Level", "This enchant only has one level.")
-                : tip("Lowest level you'll accept", "Max " + EnchantInfo.roman(e.maxLevel()) + " = only the best level.", "Click to change (right-click goes back)."));
+        }, e.maxLevel() <= 1 ? tipT("villagerreroller.tip.level_one")
+                : tipT("villagerreroller.tip.level", EnchantInfo.roman(e.maxLevel())));
 
         // price: [-] 150% [emerald] 25 [+]
         g.item(icon("minecraft:emerald"), r - 52, y + 2);
@@ -482,13 +477,13 @@ public final class RerollerScreen extends Screen {
                 rr.maxPercent = stepUp(rr.maxPercent);
             }, null);
             zones.add(new Zone(r - 82, y, r - 16, y + ROW_H, null,
-                    tip("Price limit: " + limit + " emeralds", rule.maxPercent + "% of the cheapest possible price (" + best + ").",
-                            "100% = only the cheapest roll. Use - and + to change.")));
+                    tipT("villagerreroller.tip.price", limit, rule.maxPercent, best)));
         } else {
-            g.text(this.font, "best", r - 67 - this.font.width("best") / 2, y + 6, DIM, false);
+            String bestLabel = Tr.t("villagerreroller.menu.best");
+            g.text(this.font, bestLabel, r - 67 - this.font.width(bestLabel) / 2, y + 6, DIM, false);
             g.text(this.font, String.valueOf(best), r - 34, y + 6, MUTED, false);
             zones.add(new Zone(r - 82, y, r, y + ROW_H, null,
-                    tip("Cheapest possible: " + best + " emeralds", "Set this enchant to Want to choose your price limit.")));
+                    tipT("villagerreroller.tip.cheapest", best)));
         }
     }
 
@@ -504,18 +499,18 @@ public final class RerollerScreen extends Screen {
             }
         }
         int y = listBottom + 6;
-        g.text(this.font, catalog.size() + " enchants  ·  ", ix, y, MUTED, false);
-        int x = ix + this.font.width(catalog.size() + " enchants  ·  ");
-        g.text(this.font, wanted + " wanted", x, y, wanted > 0 ? GREEN : MUTED, false);
-        x += this.font.width(wanted + " wanted  ·  ");
+        g.text(this.font, Tr.t("villagerreroller.menu.n_enchants", catalog.size()) + "  ·  ", ix, y, MUTED, false);
+        int x = ix + this.font.width(Tr.t("villagerreroller.menu.n_enchants", catalog.size()) + "  ·  ");
+        g.text(this.font, Tr.t("villagerreroller.menu.n_wanted", wanted), x, y, wanted > 0 ? GREEN : MUTED, false);
+        x += this.font.width(Tr.t("villagerreroller.menu.n_wanted", wanted) + "  ·  ");
         g.text(this.font, "  ·  ", x - this.font.width("  ·  "), y, MUTED, false);
-        g.text(this.font, avoided + " avoided", x, y, avoided > 0 ? RED : MUTED, false);
+        g.text(this.font, Tr.t("villagerreroller.menu.n_avoided", avoided), x, y, avoided > 0 ? RED : MUTED, false);
 
         int rx = ix + iw;
-        rx = link(g, mx, my, rx, y, "Collapse all", b -> EXPANDED.clear());
+        rx = link(g, mx, my, rx, y, Tr.t("villagerreroller.menu.collapse_all"), b -> EXPANDED.clear());
         rx -= this.font.width("  ·  ");
         g.text(this.font, "  ·  ", rx, y, DIM, false);
-        link(g, mx, my, rx, y, "Expand all", b -> EXPANDED.addAll(EnumSet.allOf(EnchantGroups.Group.class)));
+        link(g, mx, my, rx, y, Tr.t("villagerreroller.menu.expand_all"), b -> EXPANDED.addAll(EnumSet.allOf(EnchantGroups.Group.class)));
     }
 
     // ------------------------------------------------------------------ small drawing helpers
@@ -629,6 +624,14 @@ public final class RerollerScreen extends Screen {
             out.add(Component.literal(l).withStyle(ChatFormatting.GRAY));
         }
         return out;
+    }    /** A tooltip from one language key: the first line is the title, the others (split at \n) are grey. */
+    private static List<Component> tipT(String key, Object... args) {
+        String[] parts = Tr.t(key, args).split("\n");
+        return tip(parts[0], java.util.Arrays.copyOfRange(parts, 1, parts.length));
+    }
+
+    private static String onOff(boolean on) {
+        return Tr.t(on ? "villagerreroller.on" : "villagerreroller.off");
     }
 
     private static List<Component> entryTooltip(EnchantCatalog.Entry e, EnchantRule rule, boolean priceActive,
@@ -640,20 +643,19 @@ public final class RerollerScreen extends Screen {
             out.add(Component.literal(l).withStyle(ChatFormatting.GRAY));
         }
         out.add(Component.empty());
-        out.add(Component.literal("Works on: " + EnchantGroups.of(e.id()).title).withStyle(ChatFormatting.DARK_AQUA));
-        out.add(Component.literal("Max level: " + EnchantInfo.roman(e.maxLevel())).withStyle(ChatFormatting.DARK_AQUA));
-        out.add(Component.literal("Cheapest possible" + (e.maxLevel() > 1 ? " (level " + EnchantInfo.roman(level) + ")" : "")
-                + ": " + best + " emeralds").withStyle(ChatFormatting.GREEN));
+        out.add(Component.literal(Tr.t("villagerreroller.tt.works_on", EnchantGroups.of(e.id()).title())).withStyle(ChatFormatting.DARK_AQUA));
+        out.add(Component.literal(Tr.t("villagerreroller.tt.max_level", EnchantInfo.roman(e.maxLevel()))).withStyle(ChatFormatting.DARK_AQUA));
+        out.add(Component.literal((e.maxLevel() > 1 ? Tr.t("villagerreroller.tt.cheapest_level", EnchantInfo.roman(level), best) : Tr.t("villagerreroller.tt.cheapest", best))).withStyle(ChatFormatting.GREEN));
         if (priceActive) {
-            out.add(Component.literal("Your limit: " + limit + " emeralds (" + rule.maxPercent + "%)").withStyle(ChatFormatting.YELLOW));
+            out.add(Component.literal(Tr.t("villagerreroller.tt.limit", limit, rule.maxPercent)).withStyle(ChatFormatting.YELLOW));
         }
         if (e.doublePrice()) {
-            out.add(Component.literal("Treasure enchant: books cost double").withStyle(ChatFormatting.LIGHT_PURPLE));
+            out.add(Component.literal(Tr.t("villagerreroller.tt.treasure")).withStyle(ChatFormatting.LIGHT_PURPLE));
         }
         out.add(Component.literal(switch (rule.mode) {
-            case WANT -> "Wanted: rerolling stops when it's offered.";
-            case AVOID -> "Avoided: villagers offering it are skipped.";
-            case IGNORE -> "Ignored.";
+            case WANT -> Tr.t("villagerreroller.tt.wanted");
+            case AVOID -> Tr.t("villagerreroller.tt.avoided");
+            case IGNORE -> Tr.t("villagerreroller.tt.ignored");
         }).withStyle(ChatFormatting.DARK_GRAY));
         return out;
     }
@@ -707,7 +709,7 @@ public final class RerollerScreen extends Screen {
                 continue;
             }
             if (!q.isEmpty()) {
-                String hay = (e.name().getString() + " " + e.id() + " " + EnchantGroups.of(e.id()).title).toLowerCase(Locale.ROOT);
+                String hay = (e.name().getString() + " " + e.id() + " " + EnchantGroups.of(e.id()).title()).toLowerCase(Locale.ROOT);
                 if (!hay.contains(q)) {
                     continue;
                 }
@@ -733,19 +735,19 @@ public final class RerollerScreen extends Screen {
     private static String statusText() {
         var controller = VillagerRerollerClient.CONTROLLER;
         var cal = VillagerRerollerClient.CALIBRATION;
-        String bed = cal.hasBed() ? "  ·  bed set" : "  ·  no bed";
+        String bed = cal.hasBed() ? "  ·  " + Tr.t("villagerreroller.status.bed_set") : "  ·  " + Tr.t("villagerreroller.status.no_bed");
         if (controller.isRunning()) {
-            String which = cal.stationCount() > 1 ? "  ·  villager " + (controller.station() + 1) + "/" + cal.stationCount() : "";
-            return (controller.isNightPaused() ? "Night pause" : "Running") + "  ·  reroll #" + controller.rerolls() + which + bed;
+            String which = cal.stationCount() > 1 ? "  ·  " + Tr.t("villagerreroller.hud.villager", controller.station() + 1, cal.stationCount()) : "";
+            return Tr.t(controller.isNightPaused() ? "villagerreroller.status.night" : "villagerreroller.status.running") + "  ·  " + Tr.t("villagerreroller.status.reroll", controller.rerolls()) + which + bed;
         }
         if (cal.isDone()) {
             int n = cal.stationCount();
-            return (n > 1 ? n + " villagers calibrated" : "Calibrated and ready") + bed;
+            return (n > 1 ? Tr.n("villagerreroller.status.calibrated_n", n) : Tr.t("villagerreroller.status.ready")) + bed;
         }
         if (cal.isActive()) {
-            return "Calibrating... follow the chat instructions";
+            return Tr.t("villagerreroller.status.calibrating");
         }
-        return "Not calibrated: press Calibrate first";
+        return Tr.t("villagerreroller.status.not_calibrated");
     }
 
     private static int statusColor() {

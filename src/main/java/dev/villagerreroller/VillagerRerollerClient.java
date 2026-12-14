@@ -6,6 +6,7 @@ import dev.villagerreroller.config.ConfigIO;
 import dev.villagerreroller.game.Msg;
 import dev.villagerreroller.gui.RerollerScreen;
 import dev.villagerreroller.logic.RerollerConfig;
+import dev.villagerreroller.logic.Tr;
 import dev.villagerreroller.reroll.Calibration;
 import dev.villagerreroller.reroll.RerollController;
 import net.fabricmc.api.ClientModInitializer;
@@ -49,6 +50,7 @@ public final class VillagerRerollerClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        Tr.use(net.minecraft.client.resources.language.I18n::get);
         config = ConfigIO.load();
         dev.villagerreroller.gui.RerollHud.init();
         // the creator's server goes in the Multiplayer list once, on first start (the mod pages say so)
@@ -126,7 +128,7 @@ public final class VillagerRerollerClient implements ClientModInitializer {
                                 .executes(ctx -> {
                                     config.showHud = !config.showHud;
                                     ConfigIO.save(config);
-                                    Msg.info(Minecraft.getInstance(), "On-screen panel " + (config.showHud ? "on." : "off."));
+                                    Msg.info(Minecraft.getInstance(), Tr.t(config.showHud ? "villagerreroller.cmd.hud_on" : "villagerreroller.cmd.hud_off"));
                                     return 1;
                                 }))
                         .then(LiteralArgumentBuilder.<FabricClientCommandSource>literal("setbed")
@@ -148,22 +150,21 @@ public final class VillagerRerollerClient implements ClientModInitializer {
                                 .executes(ctx -> {
                                     Minecraft mc = Minecraft.getInstance();
                                     if (CONTROLLER.isRunning()) {
-                                        CONTROLLER.stop(mc, "stopped by command.", false);
+                                        CONTROLLER.stop(mc, Tr.t("villagerreroller.stop.command"), false);
                                     } else if (CALIBRATION.isActive()) {
                                         CALIBRATION.cancel(mc);
                                     } else {
-                                        Msg.info(mc, "Nothing is running.");
+                                        Msg.info(mc, Tr.t("villagerreroller.cmd.not_running"));
                                     }
                                     return 1;
                                 }))
                         .then(LiteralArgumentBuilder.<FabricClientCommandSource>literal("status")
                                 .executes(ctx -> {
                                     Minecraft mc = Minecraft.getInstance();
-                                    Msg.info(mc, "Calibrated: " + CALIBRATION.isDone() + " (" + CALIBRATION.stationCount() + " villager" + (CALIBRATION.stationCount() == 1 ? "" : "s") + ")"
-                                            + " | bed: " + (CALIBRATION.hasBed() ? "set" : "not set")
-                                            + " | running: " + CONTROLLER.isRunning()
-                                            + " | rerolls: " + CONTROLLER.rerolls()
-                                            + (CONTROLLER.lastSummary().isEmpty() ? "" : " | last: " + CONTROLLER.lastSummary()));
+                                    Msg.info(mc, Tr.t("villagerreroller.cmd.status", Tr.t(CALIBRATION.isDone() ? "villagerreroller.yes" : "villagerreroller.no"), Tr.n("villagerreroller.count.villagers", CALIBRATION.stationCount()),
+                                            Tr.t(CALIBRATION.hasBed() ? "villagerreroller.cmd.bed_set" : "villagerreroller.cmd.bed_not_set"),
+                                            Tr.t(CONTROLLER.isRunning() ? "villagerreroller.yes" : "villagerreroller.no"), CONTROLLER.rerolls())
+                                            + (CONTROLLER.lastSummary().isEmpty() ? "" : Tr.t("villagerreroller.cmd.status_last", CONTROLLER.lastSummary())));
                                     return 1;
                                 }))));
 
@@ -234,7 +235,7 @@ public final class VillagerRerollerClient implements ClientModInitializer {
             return;
         }
         if (CONTROLLER.isRunning()) {
-            CONTROLLER.stop(mc, "stopped with the toggle key.", false);
+            CONTROLLER.stop(mc, Tr.t("villagerreroller.stop.toggle_key"), false);
         } else {
             CONTROLLER.start(mc);
         }

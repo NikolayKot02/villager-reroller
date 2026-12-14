@@ -2,6 +2,7 @@ package dev.villagerreroller.reroll;
 
 import dev.villagerreroller.game.GameActions;
 import dev.villagerreroller.game.Msg;
+import dev.villagerreroller.logic.Tr;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -145,8 +146,8 @@ public final class Calibration {
         clearCurrent();
         adding = true;
         step = Step.WAIT_PLACE;
-        Msg.ok(mc, "Adding villager #" + (stations.size() + 1) + ". Do the same routine for it (stay where you are: every villager must be in reach from your spot).");
-        Msg.step(mc, "Step 1/3: place a lectern next to the new villager (one that has never been traded with).");
+        Msg.ok(mc, Tr.t("villagerreroller.cal.adding", stations.size() + 1));
+        Msg.step(mc, Tr.t("villagerreroller.cal.add_step1"));
     }
 
     public boolean hasBed() {
@@ -160,14 +161,13 @@ public final class Calibration {
     /** Ask the player to right-click the bed to use at night (can be done any time after calibration). */
     public void askForBed(Minecraft mc) {
         awaitingBed = true;
-        Msg.step(mc, "Right-click the bed you want me to sleep in at night (keep it a few blocks from where you stand). "
-                + "/vr skipbed to skip.");
+        Msg.step(mc, Tr.t("villagerreroller.cal.ask_bed"));
     }
 
     public void skipBed(Minecraft mc) {
         if (awaitingBed) {
             awaitingBed = false;
-            Msg.info(mc, "No bed set. At night I'll just wait for morning instead of sleeping.");
+            Msg.info(mc, Tr.t("villagerreroller.cal.no_bed"));
         }
     }
 
@@ -178,9 +178,9 @@ public final class Calibration {
         bedPos = keepBedPos; // recalibrating keeps the bed you already set
         bedHit = keepBedHit;
         step = Step.WAIT_PLACE;
-        Msg.ok(mc, "Calibration started. You will do the routine once by hand and I'll copy it.");
-        Msg.info(mc, "Stand roughly where you will stay. You can look around and shuffle a little later: I remember the spots, so your camera never moves.");
-        Msg.step(mc, "Step 1/4: hold a lectern and place it next to the villager (the villager must not have been traded with yet).");
+        Msg.ok(mc, Tr.t("villagerreroller.cal.started"));
+        Msg.info(mc, Tr.t("villagerreroller.cal.stand"));
+        Msg.step(mc, Tr.t("villagerreroller.cal.step1"));
     }
 
     /** CI showcase only: sets what calibration would record, without doing the routine by hand. */
@@ -207,8 +207,7 @@ public final class Calibration {
             clearCurrent();
             select(0);
             step = Step.DONE;
-            Msg.info(mc, "Adding a villager cancelled. Your " + stations.size() + " calibrated villager"
-                    + (stations.size() == 1 ? " is" : "s are") + " kept.");
+            Msg.info(mc, Tr.n("villagerreroller.cal.add_cancelled", stations.size()));
             return;
         }
         BlockPos keepBedPos = bedPos;
@@ -216,7 +215,7 @@ public final class Calibration {
         reset();
         bedPos = keepBedPos;
         bedHit = keepBedHit;
-        Msg.info(mc, "Calibration cancelled.");
+        Msg.info(mc, Tr.t("villagerreroller.cal.cancelled"));
     }
 
     // ------------------------------------------------------------------ input hooks
@@ -235,7 +234,7 @@ public final class Calibration {
             bedPos = hit.getBlockPos();
             bedHit = hit;
             awaitingBed = false;
-            Msg.ok(Minecraft.getInstance(), "Bed recorded. At night I'll sleep there, then walk you back to your spot.");
+            Msg.ok(Minecraft.getInstance(), Tr.t("villagerreroller.cal.bed_recorded"));
             return true;
         }
         if (step != Step.WAIT_PLACE) {
@@ -260,20 +259,20 @@ public final class Calibration {
         }
         Minecraft mc = Minecraft.getInstance();
         if (!"villager".equals(EntityType.getKey(entity.getType()).getPath())) {
-            Msg.warn(mc, "That's not a villager. Right-click the villager that should get the new job.");
+            Msg.warn(mc, Tr.t("villagerreroller.cal.not_villager"));
             return;
         }
         for (Station st : stations) {
             if (st.villagerUuid.equals(entity.getUUID())) {
-                Msg.warn(mc, "That villager is already calibrated. Right-click the new one.");
+                Msg.warn(mc, Tr.t("villagerreroller.cal.already"));
                 return;
             }
         }
         villagerId = entity.getId();
         villagerUuid = entity.getUUID();
         step = Step.WAIT_BREAK;
-        Msg.ok(mc, "Villager recorded.");
-        Msg.step(mc, (adding ? "Step 3/3" : "Step 3/4") + ": break the lectern with whatever tool you want me to use. Then make sure the lectern item ends up in your hotbar.");
+        Msg.ok(mc, Tr.t("villagerreroller.cal.villager_recorded"));
+        Msg.step(mc, Tr.t(adding ? "villagerreroller.cal.add_step3" : "villagerreroller.cal.step3"));
     }
 
     /** Called from Fabric's AttackBlockCallback. */
@@ -302,11 +301,11 @@ public final class Calibration {
                 }
                 if (lecternPos != null) {
                     step = Step.WAIT_VILLAGER;
-                    Msg.ok(mc, "Lectern recorded.");
-                    Msg.step(mc, (adding ? "Step 2/3" : "Step 2/4") + ": right-click the villager so I know which one to talk to.");
+                    Msg.ok(mc, Tr.t("villagerreroller.cal.lectern_recorded"));
+                    Msg.step(mc, Tr.t(adding ? "villagerreroller.cal.add_step2" : "villagerreroller.cal.step2"));
                 } else if (++timer > CONFIRM_TIMEOUT_TICKS) {
                     step = Step.WAIT_PLACE;
-                    Msg.warn(mc, "The lectern didn't appear. Try placing it again.");
+                    Msg.warn(mc, Tr.t("villagerreroller.cal.no_lectern"));
                 }
             }
             case WAIT_BREAK_CONFIRM -> {
@@ -316,22 +315,20 @@ public final class Calibration {
                     if (adding) {
                         adding = false;
                         select(0);
-                        Msg.ok(mc, "Villager #" + stations.size() + " added! Rerolling works through all " + stations.size()
-                                + " in order. Keep a spare lectern per villager in your hotbar. Press B or /vr start.");
+                        Msg.ok(mc, Tr.t("villagerreroller.cal.added", stations.size()));
                         return;
                     }
-                    Msg.ok(mc, "Calibration complete! Pick the lectern back up (spare lecterns in your hotbar are fine too).");
-                    Msg.info(mc, "Got more librarians in reach? \"+ Villager\" in the menu (or /vr addvillager) adds another one.");
+                    Msg.ok(mc, Tr.t("villagerreroller.cal.complete"));
+                    Msg.info(mc, Tr.t("villagerreroller.cal.more"));
                     awaitingBed = !hasBed();
                     if (hasBed()) {
-                        Msg.info(mc, "Using the bed you set before (/vr setbed to change it). Press B or /vr start.");
+                        Msg.info(mc, Tr.t("villagerreroller.cal.bed_kept"));
                     } else {
-                        Msg.step(mc, "Step 4/4 (optional): right-click a bed near you so I can sleep through the night. "
-                                + "Or type /vr skipbed. Then press B or /vr start.");
+                        Msg.step(mc, Tr.t("villagerreroller.cal.step4"));
                     }
                 } else if (++timer > BREAK_TIMEOUT_TICKS) {
                     step = Step.WAIT_BREAK;
-                    Msg.warn(mc, "The lectern is still there. Break it fully to finish calibration.");
+                    Msg.warn(mc, Tr.t("villagerreroller.cal.still_there"));
                 }
             }
             default -> {

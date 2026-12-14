@@ -2,6 +2,7 @@ package dev.villagerreroller.reroll;
 
 import dev.villagerreroller.game.GameActions;
 import dev.villagerreroller.game.Msg;
+import dev.villagerreroller.logic.Tr;
 import dev.villagerreroller.game.Sounds;
 import dev.villagerreroller.game.VillagerReader;
 import dev.villagerreroller.logic.BookOffer;
@@ -138,28 +139,28 @@ public final class RerollController {
             return false;
         }
         if (running) {
-            Msg.info(mc, "Already running.");
+            Msg.info(mc, Tr.t("villagerreroller.run.already"));
             return false;
         }
         if (!cal.isDone()) {
-            Msg.warn(mc, "Not calibrated yet. Open the menu (V) and press Calibrate, or use /vr calibrate.");
+            Msg.warn(mc, Tr.t("villagerreroller.run.not_calibrated"));
             return false;
         }
         if (!cfg.hasAnyTarget()) {
-            Msg.warn(mc, "Nothing selected. Mark at least one enchant as WANT in the menu, or turn on \"accept any\".");
+            Msg.warn(mc, Tr.t("villagerreroller.run.nothing_selected"));
             return false;
         }
         cal.select(0);
         Entity villager = villager(mc);
         if (villager == null) {
-            Msg.warn(mc, "I can't find the calibrated villager (too far away or unloaded). Recalibrate.");
+            Msg.warn(mc, Tr.t("villagerreroller.run.villager_missing"));
             return false;
         }
         cal.skipBed(mc); // starting means "no bed" if the bed step was still open
 
         State first = firstState(mc, p);
         if (first == null) {
-            Msg.warn(mc, "No lectern in the world at the calibrated spot and none in your hotbar.");
+            Msg.warn(mc, Tr.t("villagerreroller.run.no_lectern"));
             return false;
         }
         state = first;
@@ -179,8 +180,7 @@ public final class RerollController {
         returnPos = null;
         movedForNight = false;
         startedAtMs = System.currentTimeMillis();
-        Msg.ok(mc, "Rerolling started" + (cal.stationCount() > 1 ? " (" + cal.stationCount() + " villagers, in order)" : "")
-                + ". Press the toggle key (B) or use /vr stop to stop.");
+        Msg.ok(mc, cal.stationCount() > 1 ? Tr.t("villagerreroller.run.started_many", cal.stationCount()) : Tr.t("villagerreroller.run.started"));
         Sounds.started(mc);
         return true;
     }
@@ -201,12 +201,12 @@ public final class RerollController {
         stats.stop(reason, success);
         cleanup(mc);
         long secs = Math.max(1, (System.currentTimeMillis() - startedAtMs) / 1000);
-        String stats = " (" + rerolls + " rerolls in " + secs + "s)";
+        String stats = " " + Tr.t("villagerreroller.run.stats", Tr.n("villagerreroller.count.rerolls", rerolls), secs);
         if (success) {
             Msg.ok(mc, reason + stats);
             Sounds.found(mc);
         } else {
-            Msg.warn(mc, "Stopped: " + reason + stats);
+            Msg.warn(mc, Tr.t("villagerreroller.run.stopped", reason) + stats);
             Sounds.stopped(mc);
         }
     }
@@ -241,11 +241,11 @@ public final class RerollController {
         }
         boolean inBedPhase = state == State.USE_BED || state == State.SLEEPING;
         if (V.screen(mc) != null && !(V.screen(mc) instanceof MerchantScreen) && !inBedPhase) {
-            stop(mc, "a menu was opened", false);
+            stop(mc, Tr.t("villagerreroller.stop.menu_opened"), false);
             return;
         }
         if (p.hurtTime > 0 && !inBedPhase) {
-            stop(mc, "you took damage", false);
+            stop(mc, Tr.t("villagerreroller.stop.damage"), false);
             return;
         }
         if (cooldown > 0) {
@@ -300,7 +300,7 @@ public final class RerollController {
             return;
         }
         if (!GameActions.inBlockReach(p, new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5))) {
-            stop(mc, "the lectern is out of reach. Stay near where you calibrated.", false);
+            stop(mc, Tr.t("villagerreroller.stop.lectern_reach"), false);
             return;
         }
         GameActions.selectSlot(p, cal.breakSlot);
@@ -321,7 +321,7 @@ public final class RerollController {
             return;
         }
         if (++stateTicks > BREAK_TIMEOUT_TICKS) {
-            stop(mc, "couldn't break the lectern.", false);
+            stop(mc, Tr.t("villagerreroller.stop.break_failed"), false);
             return;
         }
         GameActions.selectSlot(p, cal.breakSlot);
@@ -346,7 +346,7 @@ public final class RerollController {
             breakStarted = false;
             breakStopSent = false;
             if (++breakRetries > MAX_BREAK_RETRIES) {
-                stop(mc, "the server keeps refusing to break the lectern.", false);
+                stop(mc, Tr.t("villagerreroller.stop.break_refused"), false);
             } else {
                 go(State.BREAK_PREP, 2);
             }
@@ -364,7 +364,7 @@ public final class RerollController {
             return;
         }
         if (stateTicks > PICKUP_TIMEOUT_TICKS) {
-            stop(mc, "out of lecterns: none in your hotbar. Keep a spare or two in the hotbar.", false);
+            stop(mc, Tr.t("villagerreroller.stop.no_lecterns"), false);
         }
     }
 
@@ -384,7 +384,7 @@ public final class RerollController {
             return;
         }
         if (!GameActions.inBlockReach(p, cal.placeHit.getLocation())) {
-            stop(mc, "the lectern spot is out of reach. Stay near where you calibrated.", false);
+            stop(mc, Tr.t("villagerreroller.stop.spot_reach"), false);
             return;
         }
         GameActions.useBlock(mc, cal.placeHit);
@@ -400,7 +400,7 @@ public final class RerollController {
         }
         if (++stateTicks > PLACE_CONFIRM_TICKS) {
             if (++placeRetries > MAX_PLACE_RETRIES) {
-                stop(mc, "couldn't place the lectern (is something in the way?).", false);
+                stop(mc, Tr.t("villagerreroller.stop.place_failed"), false);
             } else {
                 go(State.PLACE_PREP, cfg.actionDelayTicks);
             }
@@ -420,11 +420,11 @@ public final class RerollController {
     private void tickInteract(Minecraft mc, LocalPlayer p) {
         Entity villager = villager(mc);
         if (villager == null) {
-            stop(mc, "the villager disappeared or is too far away.", false);
+            stop(mc, Tr.t("villagerreroller.stop.villager_gone"), false);
             return;
         }
         if (!GameActions.inEntityReach(p, villager)) {
-            stop(mc, "the villager is out of reach. Stay near where you calibrated.", false);
+            stop(mc, Tr.t("villagerreroller.stop.villager_reach"), false);
             return;
         }
         if (mc.level.getBlockState(cal.lecternPos).getBlock() != Blocks.LECTERN) {
@@ -448,15 +448,14 @@ public final class RerollController {
         long waited = (ticks - claimStartTick) / 20;
         if (waited >= cfg.claimTimeoutSeconds) {
             if (++claimFails >= MAX_CLAIM_FAILS) {
-                stop(mc, "the villager didn't take the job " + MAX_CLAIM_FAILS + " times in a row. Check it can reach the lectern"
-                        + " and isn't a nitwit or already traded with.", false);
+                stop(mc, Tr.t("villagerreroller.stop.no_job", MAX_CLAIM_FAILS), false);
             } else {
-                Msg.info(mc, "The villager hasn't taken the job after " + waited + "s. Placing the lectern again.");
+                Msg.info(mc, Tr.t("villagerreroller.run.job_retry", waited));
                 go(State.BREAK_PREP, cfg.actionDelayTicks);
             }
             return;
         }
-        Msg.bar(mc, "Waiting for the villager to take the job... " + waited + "s / " + cfg.claimTimeoutSeconds + "s");
+        Msg.bar(mc, Tr.t("villagerreroller.run.job_wait", waited, cfg.claimTimeoutSeconds));
         go(State.INTERACT, INTERACT_RETRY_TICKS);
     }
 
@@ -466,8 +465,8 @@ public final class RerollController {
 
         if (books.isEmpty()) {
             // Librarians often roll paper / bookshelves / glass with no book at all: that's just another miss.
-            lastSummary = "no enchanted book offered";
-            Msg.bar(mc, "Reroll #" + rerolls + ": no enchanted book");
+            lastSummary = Tr.t("villagerreroller.run.no_book_offered");
+            Msg.bar(mc, Tr.t("villagerreroller.run.reroll_no_book", rerolls));
         }
 
         Optional<OfferMatcher.MatchResult> hit = OfferMatcher.firstAccepted(books, cfg);
@@ -480,10 +479,8 @@ public final class RerollController {
                 return;
             }
             // The trade screen is deliberately left open so you can buy the book right away.
-            String all = cal.stationCount() > 1 ? " All " + cal.stationCount() + " villagers done: " + String.join(", ", stats.foundList()) + "." : "";
-            stop(mc, "Found " + m.offer().displayName() + " for " + m.offer().price()
-                    + " emeralds (" + m.percent() + "% of best, best = " + m.best() + "). "
-                    + "The lectern is left in place." + all, true);
+            String all = cal.stationCount() > 1 ? " " + Tr.t("villagerreroller.run.all_done", cal.stationCount(), String.join(", ", stats.foundList())) : "";
+            stop(mc, Tr.t("villagerreroller.run.found", m.offer().displayName(), m.offer().price(), m.percent(), m.best()) + all, true);
             return;
         }
 
@@ -491,7 +488,7 @@ public final class RerollController {
             OfferMatcher.MatchResult first = OfferMatcher.evaluate(books.get(0), cfg);
             lastSummary = describe(first);
             stats.reroll(shortDescribe(first));
-            Msg.bar(mc, "Reroll #" + rerolls + ": " + describe(first));
+            Msg.bar(mc, Tr.t("villagerreroller.run.reroll", rerolls, describe(first)));
         } else {
             stats.reroll(null);
         }
@@ -499,8 +496,7 @@ public final class RerollController {
         if (scan.signature().equals(lastSignature)) {
             sameOfferStreak++;
             if (sameOfferStreak >= SAME_OFFER_LIMIT) {
-                stop(mc, "the trades haven't changed " + SAME_OFFER_LIMIT
-                        + " times in a row. The villager is probably locked in (already traded with).", false);
+                stop(mc, Tr.t("villagerreroller.stop.locked", SAME_OFFER_LIMIT), false);
                 return;
             }
         } else {
@@ -515,8 +511,7 @@ public final class RerollController {
     /** A wanted book at this villager: keep its lectern (so it keeps the trade) and move on to the next villager. */
     private void nextStation(Minecraft mc, OfferMatcher.MatchResult m, RerollerConfig cfg) {
         int n = cal.stationCount();
-        Msg.ok(mc, "Villager " + (station + 1) + " of " + n + ": found " + m.offer().displayName() + " for " + m.offer().price()
-                + " emeralds. Its lectern stays, so it keeps that trade. On to villager " + (station + 2) + ".");
+        Msg.ok(mc, Tr.t("villagerreroller.run.station_found", station + 1, n, m.offer().displayName(), m.offer().price(), station + 2));
         Sounds.found(mc);
         GameActions.closeScreenAndContainer(mc);
         station++;
@@ -529,7 +524,7 @@ public final class RerollController {
         lastSignature = "";
         State first = firstState(mc, mc.player);
         if (first == null) {
-            stop(mc, "out of lecterns for villager " + (station + 1) + ". Keep a spare lectern per villager in your hotbar.", false);
+            stop(mc, Tr.t("villagerreroller.stop.no_lecterns_station", station + 1), false);
             return;
         }
         go(first, cfg.actionDelayTicks + 10);
@@ -540,8 +535,7 @@ public final class RerollController {
     }
 
     private static String describe(OfferMatcher.MatchResult m) {
-        return m.offer().displayName() + " - " + m.offer().price() + " emeralds ("
-                + m.percent() + "% of best " + m.best() + ")";
+        return Tr.t("villagerreroller.run.describe", m.offer().displayName(), m.offer().price(), m.percent(), m.best());
     }
 
     // ------------------------------------------------------------------ night
@@ -563,10 +557,10 @@ public final class RerollController {
         movedForNight = false;
         sleepTries = 0;
         if (cal.hasBed()) {
-            Msg.info(mc, "Night: villagers are going to bed. I'll sleep and carry on in the morning.");
+            Msg.info(mc, Tr.t("villagerreroller.night.sleep"));
             go(State.WALK_TO_BED, 0);
         } else {
-            Msg.info(mc, "Night: villagers are going to bed. Waiting for morning (set a bed in the menu to sleep through it).");
+            Msg.info(mc, Tr.t("villagerreroller.night.wait"));
             go(State.NIGHT_WAIT, 0);
         }
         walkBestDist = Double.MAX_VALUE;
@@ -576,11 +570,11 @@ public final class RerollController {
     private void tickNightWait(Minecraft mc, LocalPlayer p) {
         if (DayCycle.villagersResting(GameActions.dayTime(mc))) {
             if (++stateTicks % 100 == 1) {
-                Msg.bar(mc, "Night: waiting for the villagers to wake up...");
+                Msg.bar(mc, Tr.t("villagerreroller.night.wake_wait"));
             }
             return;
         }
-        Msg.info(mc, "Morning! Back to rerolling.");
+        Msg.info(mc, Tr.t("villagerreroller.night.morning"));
         startWalkBackOrResume(mc, p);
     }
 
@@ -597,7 +591,7 @@ public final class RerollController {
             GameActions.releaseMovement(mc);
             if (!DayCycle.canSleep(GameActions.dayTime(mc), GameActions.thundering(mc))) {
                 if (++stateTicks % 100 == 1) {
-                    Msg.bar(mc, "Night: waiting until it's late enough to sleep...");
+                    Msg.bar(mc, Tr.t("villagerreroller.night.too_early"));
                 }
                 return;
             }
@@ -607,7 +601,7 @@ public final class RerollController {
         movedForNight = true;
         if (!walkStep(mc, p, new Vec3(cal.bedPos.getX() + 0.5, cal.bedPos.getY() + 0.5, cal.bedPos.getZ() + 0.5))) {
             GameActions.releaseMovement(mc);
-            Msg.warn(mc, "I can't reach the bed from here. Waiting for morning instead.");
+            Msg.warn(mc, Tr.t("villagerreroller.night.bed_reach"));
             go(State.NIGHT_WAIT, 0);
         }
     }
@@ -624,7 +618,7 @@ public final class RerollController {
         stateTicks++;
         if (stateTicks == SLEEP_CONFIRM_TICKS) {
             if (sleepTries >= MAX_SLEEP_TRIES) {
-                Msg.warn(mc, "I couldn't sleep (monsters nearby, or the bed is blocked). Waiting for morning instead.");
+                Msg.warn(mc, Tr.t("villagerreroller.night.sleep_failed"));
                 go(State.NIGHT_WAIT, 0);
             } else {
                 go(State.USE_BED, SLEEP_RETRY_TICKS);
@@ -635,7 +629,7 @@ public final class RerollController {
     private void tickSleeping(Minecraft mc, LocalPlayer p) {
         if (GameActions.isSleeping(p)) {
             if (++stateTicks % 200 == 1) {
-                Msg.bar(mc, "Sleeping until morning...");
+                Msg.bar(mc, Tr.t("villagerreroller.night.sleeping"));
             }
             return;
         }
@@ -644,7 +638,7 @@ public final class RerollController {
         if (DayCycle.villagersResting(GameActions.dayTime(mc))) {
             go(State.NIGHT_WAIT, 20);
         } else {
-            Msg.info(mc, "Good morning! Walking back to your spot.");
+            Msg.info(mc, Tr.t("villagerreroller.night.walk_back"));
             beginWalk();
             go(State.WALK_BACK, 20);
         }
@@ -676,7 +670,7 @@ public final class RerollController {
         }
         if (!walkStep(mc, p, returnPos)) {
             GameActions.releaseMovement(mc);
-            stop(mc, "I couldn't walk back to your spot (something in the way?). Move back and press B.", false);
+            stop(mc, Tr.t("villagerreroller.stop.walk_failed"), false);
         }
     }
 
